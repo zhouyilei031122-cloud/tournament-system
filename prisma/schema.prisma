@@ -1,0 +1,148 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─── Event (Tournament/Competition) ─────────────────────────────────────────
+
+model Event {
+  id           String    @id @default(uuid())
+  name         String
+  type         String // "pc" | "mobile" | "other"
+  coverImage   String?
+  description  String?
+  playerCount  Int
+  swissRounds  Int       @default(8)
+  status       String    @default("not_started")
+  currentPhase String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  config        EventConfig?
+  players       Player[]
+  matches       Match[]
+  announcements Announcement[]
+  submissions   MatchSubmission[]
+}
+
+// ─── EventConfig (1:1 with Event) ───────────────────────────────────────────
+
+model EventConfig {
+  id                 String  @id @default(uuid())
+  eventId            String  @unique
+  winPoints          Int     @default(3)
+  drawPoints         Int     @default(1)
+  lossPoints         Int     @default(0)
+  tiebreakerOrder    String  @default("gd,gf,h2h,ga")
+  directQualifyCount Int     @default(8)
+  playoffCount       Int     @default(16)
+  playoffFormat      String  @default("two_leg") // "single" | "two_leg"
+  knockoutFormat     String  @default("single") // "single" | "two_leg"
+  allowSameTierMatch Boolean @default(true)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+// ─── Player (Participant) ───────────────────────────────────────────────────
+
+model Player {
+  id          String   @id @default(uuid())
+  eventId     String
+  nickname    String
+  gameId      String
+  avatar      String?
+  tier        Int // 1 | 2 | 3 | 4
+  totalPoints Int      @default(0)
+  totalGF     Int      @default(0)
+  totalGA     Int      @default(0)
+  totalGD     Int      @default(0)
+  wins        Int      @default(0)
+  draws       Int      @default(0)
+  losses      Int      @default(0)
+  played      Int      @default(0)
+  swissRank   Int?
+  finalRank   Int?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  event         Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  matchesAsA    Match[] @relation("PlayerA")
+  matchesAsB    Match[] @relation("PlayerB")
+  matchesWon    Match[] @relation("Winner")
+
+  @@index([eventId])
+}
+
+// ─── Match ──────────────────────────────────────────────────────────────────
+
+model Match {
+  id         String   @id @default(uuid())
+  eventId    String
+  phase      String // "swiss" | "playoff" | "knockout"
+  round      Int
+  playerAId  String
+  playerBId  String
+  scoreA     Int?
+  scoreB     Int?
+  winnerId   String?
+  status     String   @default("pending") // "pending" | "in_progress" | "completed" | "walkover"
+  matchOrder Int      @default(0)
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  playerA Player @relation("PlayerA", fields: [playerAId], references: [id])
+  playerB Player @relation("PlayerB", fields: [playerBId], references: [id])
+  winner  Player? @relation("Winner", fields: [winnerId], references: [id])
+
+  @@index([eventId])
+  @@index([playerAId])
+  @@index([playerBId])
+}
+
+// ─── MatchSubmission (Bot/Player self-reported scores, pending admin review) ─
+
+model MatchSubmission {
+  id          String   @id @default(uuid())
+  eventId     String
+  rawText     String                          // original text from bot/player
+  playerAName String?                         // parsed player A name
+  playerBName String?                         // parsed player B name
+  scoreA      Int?                            // parsed score A
+  scoreB      Int?                            // parsed score B
+  matchId     String?                         // auto-matched Match record id
+  status      String   @default("pending")    // "pending" | "approved" | "rejected"
+  source      String   @default("webhook")    // "webhook" | "web" | "qq" | "wechat" | "discord"
+  submittedBy String?                         // who submitted (nickname / bot user id)
+  reviewNote  String?                         // admin note when approving/rejecting
+  createdAt   DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([status])
+}
+
+// ─── Announcement ───────────────────────────────────────────────────────────
+
+model Announcement {
+  id        String   @id @default(uuid())
+  eventId   String?
+  title     String
+  content   String
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  event Event? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
