@@ -7,7 +7,6 @@ import * as XLSX from 'xlsx'
 interface Player {
   id: string
   nickname: string
-  gameId: string
   tier: number
   totalPoints: number
   played: number
@@ -56,7 +55,6 @@ export default function PlayersPage({
 
   // Form state
   const [formNickname, setFormNickname] = useState('')
-  const [formGameId, setFormGameId] = useState('')
   const [formTier, setFormTier] = useState(1)
 
   useEffect(() => {
@@ -88,7 +86,6 @@ export default function PlayersPage({
 
   function resetForm() {
     setFormNickname('')
-    setFormGameId('')
     setFormTier(1)
     setEditingId(null)
     setShowForm(false)
@@ -108,7 +105,6 @@ export default function PlayersPage({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               nickname: formNickname,
-              gameId: formGameId,
               tier: formTier,
             }),
           }
@@ -130,7 +126,6 @@ export default function PlayersPage({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             nickname: formNickname,
-            gameId: formGameId,
             tier: formTier,
           }),
         })
@@ -172,7 +167,6 @@ export default function PlayersPage({
   function startEdit(player: Player) {
     setEditingId(player.id)
     setFormNickname(player.nickname)
-    setFormGameId(player.gameId)
     setFormTier(player.tier)
     setShowForm(true)
   }
@@ -221,10 +215,6 @@ export default function PlayersPage({
             errors.push(`第 ${rowNum} 行：缺少昵称`)
             continue
           }
-          if (!gameId) {
-            errors.push(`第 ${rowNum} 行（${nickname}）：缺少游戏ID`)
-            continue
-          }
 
           // Parse tier: support "第1档", "1档", "1", 1
           let tier = 0
@@ -238,7 +228,7 @@ export default function PlayersPage({
             continue
           }
 
-          parsed.push({ nickname, gameId, tier, notes })
+          parsed.push({ nickname, gameId: gameId || nickname, tier, notes })
         }
 
         setImportPreview(parsed)
@@ -417,19 +407,6 @@ export default function PlayersPage({
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
               />
             </div>
-            <div className="flex-1 min-w-[160px]">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                游戏ID <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formGameId}
-                onChange={(e) => setFormGameId(e.target.value)}
-                required
-                placeholder="游戏内ID"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              />
-            </div>
             <div className="w-32">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 档位 <span className="text-red-500">*</span>
@@ -518,9 +495,6 @@ export default function PlayersPage({
                   昵称
                 </th>
                 <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  游戏ID
-                </th>
-                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   档位
                 </th>
                 <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-right">
@@ -541,9 +515,6 @@ export default function PlayersPage({
                     </td>
                     <td className="px-6 py-3 text-sm font-medium text-gray-900">
                       {player.nickname}
-                    </td>
-                    <td className="px-6 py-3 text-sm text-gray-600">
-                      {player.gameId}
                     </td>
                     <td className="px-6 py-3">
                       <span
@@ -635,8 +606,8 @@ export default function PlayersPage({
                           </tr>
                           <tr>
                             <td className="py-1"><code className="bg-gray-200 px-1.5 py-0.5 rounded text-xs">游戏ID</code></td>
-                            <td className="py-1"><span className="text-red-500">*</span></td>
-                            <td className="py-1 text-gray-500">游戏内唯一标识</td>
+                            <td className="py-1 text-gray-400">-</td>
+                            <td className="py-1 text-gray-500">游戏内唯一标识（可选）</td>
                           </tr>
                           <tr>
                             <td className="py-1"><code className="bg-gray-200 px-1.5 py-0.5 rounded text-xs">档位</code></td>
@@ -721,7 +692,6 @@ export default function PlayersPage({
                         <tr>
                           <th className="px-4 py-2 text-xs font-medium text-gray-500">#</th>
                           <th className="px-4 py-2 text-xs font-medium text-gray-500">昵称</th>
-                          <th className="px-4 py-2 text-xs font-medium text-gray-500">游戏ID</th>
                           <th className="px-4 py-2 text-xs font-medium text-gray-500">档位</th>
                           <th className="px-4 py-2 text-xs font-medium text-gray-500">备注</th>
                         </tr>
@@ -733,7 +703,6 @@ export default function PlayersPage({
                             <tr key={i} className="hover:bg-gray-50">
                               <td className="px-4 py-2 text-gray-400">{i + 1}</td>
                               <td className="px-4 py-2 font-medium text-gray-900">{p.nickname}</td>
-                              <td className="px-4 py-2 text-gray-600">{p.gameId}</td>
                               <td className="px-4 py-2">
                                 <span className={`inline-block px-2 py-0.5 text-xs font-medium rounded ${t?.color || 'bg-gray-100 text-gray-700'}`}>
                                   {t?.label || `第${p.tier}档`}

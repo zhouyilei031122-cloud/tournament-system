@@ -41,8 +41,8 @@ export async function POST(
     const body = await request.json()
     const { nickname, gameId, tier, avatar, notes } = body
 
-    if (!nickname || !gameId || tier === undefined) {
-      return NextResponse.json({ error: '缺少必要字段（nickname, gameId, tier）' }, { status: 400 })
+    if (!nickname || tier === undefined) {
+      return NextResponse.json({ error: '缺少必要字段（nickname, tier）' }, { status: 400 })
     }
 
     // Verify event exists
@@ -55,7 +55,7 @@ export async function POST(
       data: {
         eventId,
         nickname,
-        gameId,
+        gameId: gameId || null,
         tier: parseInt(String(tier), 10),
         avatar: avatar || null,
         notes: notes || null,

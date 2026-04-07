@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0f172a;
-  --foreground: #e2e8f0;
-  --card-bg: #1e293b;
-  --card-border: #334155;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --success: #22c55e;
-  --warning: #eab308;
-  --danger: #ef4444;
-  --tier1: #fbbf24;
-  --tier2: #a78bfa;
-  --tier3: #34d399;
-  --tier4: #94a3b8;
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --card-bg: #FFFFFF;
+  --card-border: #E2E8F0;
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-light: #EFF6FF;
+  --secondary: #F59E0B;
+  --success: #16A34A;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --muted: #64748B;
+  --tier1: #D97706;
+  --tier2: #7C3AED;
+  --tier3: #059669;
+  --tier4: #64748B;
+  --accent-gradient: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
 }
 
 @theme inline {
@@ -23,9 +27,12 @@
   --color-card-border: var(--card-border);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-light: var(--primary-light);
+  --color-secondary: var(--secondary);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-muted: var(--muted);
   --color-tier1: var(--tier1);
   --color-tier2: var(--tier2);
   --color-tier3: var(--tier3);
@@ -37,5 +44,11 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }

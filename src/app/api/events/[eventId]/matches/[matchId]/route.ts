@@ -30,11 +30,15 @@ export async function PUT(
     if (status !== undefined) updateData.status = status
     if (notes !== undefined) updateData.notes = notes
 
-    // Calculate winner if match is completed and scores are provided
-    const finalStatus = status ?? existing.status
+    // Auto-complete: when both scores are provided, mark as completed
     const finalScoreA = scoreA ?? existing.scoreA
     const finalScoreB = scoreB ?? existing.scoreB
+    if (finalScoreA !== null && finalScoreB !== null && !status) {
+      updateData.status = 'completed'
+    }
+    const finalStatus = (updateData.status as string) ?? existing.status
 
+    // Calculate winner
     if (finalStatus === 'completed' && finalScoreA !== null && finalScoreB !== null) {
       if (finalScoreA > finalScoreB) {
         updateData.winnerId = existing.playerAId

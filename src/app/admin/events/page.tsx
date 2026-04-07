@@ -3,11 +3,15 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 
+type EventCategory = 'swiss' | 'playoff' | 'knockout'
+type FilterTab = 'all' | EventCategory
+
 interface EventItem {
   id: string
   name: string
   type: string
   status: string
+  category?: EventCategory
   playerCount: number
   createdAt: string
   _count: { players: number }
@@ -16,13 +20,17 @@ interface EventItem {
 const statusMap: Record<string, { label: string; color: string }> = {
   not_started: { label: '未开始', color: 'bg-gray-100 text-gray-700' },
   registration: { label: '报名中', color: 'bg-blue-100 text-blue-700' },
+  importing_players: { label: '导入选手', color: 'bg-blue-100 text-blue-700' },
   draw_complete: { label: '抽签完成', color: 'bg-purple-100 text-purple-700' },
   swiss_in_progress: { label: '瑞士轮进行中', color: 'bg-yellow-100 text-yellow-700' },
   swiss_complete: { label: '瑞士轮结束', color: 'bg-orange-100 text-orange-700' },
   playoff_in_progress: { label: '附加赛进行中', color: 'bg-amber-100 text-amber-700' },
   playoff_complete: { label: '附加赛结束', color: 'bg-teal-100 text-teal-700' },
+  knockout_draw: { label: '淘汰赛抽签', color: 'bg-indigo-100 text-indigo-700' },
   knockout_in_progress: { label: '淘汰赛进行中', color: 'bg-red-100 text-red-700' },
+  in_progress: { label: '进行中', color: 'bg-yellow-100 text-yellow-700' },
   completed: { label: '已结束', color: 'bg-green-100 text-green-700' },
+  finished: { label: '已结束', color: 'bg-green-100 text-green-700' },
 }
 
 const typeMap: Record<string, string> = {
@@ -31,9 +39,23 @@ const typeMap: Record<string, string> = {
   other: '其他',
 }
 
+const categoryMap: Record<string, { label: string; color: string }> = {
+  swiss: { label: '瑞士轮', color: 'bg-blue-100 text-blue-700' },
+  playoff: { label: '附加赛', color: 'bg-amber-100 text-amber-700' },
+  knockout: { label: '淘汰赛', color: 'bg-purple-100 text-purple-700' },
+}
+
+const filterTabs: { value: FilterTab; label: string }[] = [
+  { value: 'all', label: '全部' },
+  { value: 'swiss', label: '瑞士轮' },
+  { value: 'playoff', label: '附加赛' },
+  { value: 'knockout', label: '淘汰赛' },
+]
+
 export default function EventsListPage() {
   const [events, setEvents] = useState<EventItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<FilterTab>('all')
 
   useEffect(() => {
     fetchEvents()
@@ -68,6 +90,11 @@ export default function EventsListPage() {
     }
   }
 
+  const filteredEvents =
+    activeTab === 'all'
+      ? events
+      : events.filter((e) => (e.category || 'swiss') === activeTab)
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -80,18 +107,50 @@ export default function EventsListPage() {
         </Link>
       </div>
 
+      {/* Filter tabs */}
+      <div className="flex gap-1 mb-4 bg-gray-100 rounded-lg p-1 w-fit">
+        {filterTabs.map((tab) => (
+          <button
+            key={tab.value}
+            onClick={() => setActiveTab(tab.value)}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              activeTab === tab.value
+                ? 'bg-white text-gray-900 shadow-sm'
+                : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            {tab.label}
+            {tab.value !== 'all' && (
+              <span className="ml-1.5 text-xs text-gray-400">
+                {events.filter((e) => (e.category || 'swiss') === tab.value).length}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
       <div className="bg-white rounded-lg shadow overflow-hidden">
         {loading ? (
           <div className="p-12 text-center text-gray-400">加载中...</div>
-        ) : events.length === 0 ? (
+        ) : filteredEvents.length === 0 ? (
           <div className="p-12 text-center text-gray-400">
-            <p className="mb-4">暂无赛事</p>
-            <Link
-              href="/admin/events/new"
-              className="text-blue-600 hover:underline"
-            >
-              创建第一个赛事
-            </Link>
+            {activeTab === 'all' ? (
+              <>
+                <p className="mb-4">暂无赛事</p>
+                <Link
+                  href="/admin/events/new"
+                  className="text-blue-600 hover:underline"
+                >
+                  创建第一个赛事
+                </Link>
+              </>
+            ) : (
+              <p>
+                暂无
+                {filterTabs.find((t) => t.value === activeTab)?.label}
+                赛事
+              </p>
+            )}
           </div>
         ) : (
           <table className="w-full text-left">
@@ -99,6 +158,9 @@ export default function EventsListPage() {
               <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   赛事名称
+                </th>
+                <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  类别
                 </th>
                 <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   类型
@@ -118,11 +180,12 @@ export default function EventsListPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {events.map((event) => {
+              {filteredEvents.map((event) => {
                 const st = statusMap[event.status] || {
                   label: event.status,
                   color: 'bg-gray-100 text-gray-700',
                 }
+                const cat = categoryMap[event.category || 'swiss'] || categoryMap.swiss
                 return (
                   <tr key={event.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4">
@@ -132,6 +195,13 @@ export default function EventsListPage() {
                       >
                         {event.name}
                       </Link>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 text-xs font-medium rounded-full ${cat.color}`}
+                      >
+                        {cat.label}
+                      </span>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-600">
                       {typeMap[event.type] || event.type}

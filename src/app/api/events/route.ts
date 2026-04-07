@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { name, type, coverImage, description, playerCount, swissRounds } = body
+    const { name, type, coverImage, description, playerCount, swissRounds, category, parentEventId, secondParentEventId } = body
 
     if (!name || !type || !playerCount) {
       return NextResponse.json({ error: '缺少必要字段' }, { status: 400 })
@@ -48,6 +48,9 @@ export async function POST(request: NextRequest) {
         description: description || null,
         playerCount,
         swissRounds: swissRounds || 8,
+        category: category || 'swiss',
+        parentEventId: parentEventId || null,
+        secondParentEventId: secondParentEventId || null,
         status: 'not_started',
         config: {
           create: {
@@ -69,7 +72,9 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json(event, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: '创建赛事失败' }, { status: 500 })
+  } catch (err) {
+    console.error('创建赛事失败:', err)
+    const message = err instanceof Error ? err.message : '创建赛事失败'
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }

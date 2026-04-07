@@ -6,8 +6,8 @@ import Link from 'next/link'
 interface Player {
   id: string
   nickname: string
-  gameId: string
   tier: number
+  swissRank?: number | null
 }
 
 interface Match {
@@ -26,10 +26,22 @@ interface Match {
 interface EventInfo {
   id: string
   name: string
+  status: string
   swissRounds: number
   config?: {
     allowSameTierMatch: boolean
+    directQualifyCount: number
+    playoffCount: number
   } | null
+}
+
+interface KnockoutDrawInfo {
+  eventStatus: string
+  directQualifiers?: { id: string; nickname: string; swissRank: number | null }[]
+  playoffWinners?: { id: string; nickname: string; swissRank: number | null }[]
+  players?: { id: string; nickname: string; swissRank: number | null }[]
+  rounds: Record<string, Match[]>
+  totalMatches: number
 }
 
 const tierColors: Record<number, string> = {
@@ -38,6 +50,13 @@ const tierColors: Record<number, string> = {
   3: 'bg-blue-100 text-blue-700',
   4: 'bg-green-100 text-green-700',
 }
+
+const KNOCKOUT_ELIGIBLE_STATUSES = [
+  'playoff_complete',
+  'knockout_draw',
+  'knockout_in_progress',
+  'finished',
+]
 
 export default function DrawPage({
   params,
@@ -51,6 +70,11 @@ export default function DrawPage({
   const [loading, setLoading] = useState(true)
   const [drawing, setDrawing] = useState(false)
   const [publishing, setPublishing] = useState(false)
+
+  // Knockout draw state
+  const [knockoutDraw, setKnockoutDraw] = useState<KnockoutDrawInfo | null>(null)
+  const [knockoutDrawing, setKnockoutDrawing] = useState(false)
+  const [loadingKnockout, setLoadingKnockout] = useState(false)
 
   useEffect(() => {
     fetchData()
@@ -66,7 +90,14 @@ export default function DrawPage({
         fetch(`/api/events/${eventId}/matches?phase=swiss`),
       ])
 
-      if (evtRes.ok) setEvent(await evtRes.json())
+      if (evtRes.ok) {
+        const evtData = await evtRes.json()
+        setEvent(evtData)
+        // Fetch knockout draw info if in an eligible phase
+        if (KNOCKOUT_ELIGIBLE_STATUSES.includes(evtData.status)) {
+          fetchKnockoutDraw()
+        }
+      }
       if (plRes.ok) {
         const plData = await plRes.json()
         if (Array.isArray(plData)) setPlayers(plData)
@@ -79,6 +110,20 @@ export default function DrawPage({
       // ignore
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function fetchKnockoutDraw() {
+    setLoadingKnockout(true)
+    try {
+      const res = await fetch(`/api/events/${eventId}/knockout-draw`)
+      if (res.ok) {
+        setKnockoutDraw(await res.json())
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoadingKnockout(false)
     }
   }
 
@@ -164,7 +209,61 @@ export default function DrawPage({
     }
   }
 
-  // Group matches by round
+  async function handleKnockoutDraw() {
+    if (!confirm('确定要进行淘汰赛抽签吗？这将随机分配对阵。')) return
+
+    setKnockoutDrawing(true)
+    try {
+      const res = await fetch(`/api/events/${eventId}/knockout-draw`, {
+        method: 'POST',
+      })
+
+      if (res.ok) {
+        await fetchKnockoutDraw()
+        // Refresh event status
+        const evtRes = await fetch(`/api/events/${eventId}`)
+        if (evtRes.ok) setEvent(await evtRes.json())
+      } else {
+        const data = await res.json()
+        alert(data.error || '淘汰赛抽签失败')
+      }
+    } catch {
+      alert('网络错误')
+    } finally {
+      setKnockoutDrawing(false)
+    }
+  }
+
+  async function handleKnockoutRedraw() {
+    if (
+      !confirm(
+        '确定要重新进行淘汰赛抽签吗？这将清除当前淘汰赛对阵，此操作不可撤销！'
+      )
+    )
+      return
+
+    setKnockoutDrawing(true)
+    try {
+      const res = await fetch(`/api/events/${eventId}/knockout-draw`, {
+        method: 'POST',
+      })
+
+      if (res.ok) {
+        await fetchKnockoutDraw()
+        const evtRes = await fetch(`/api/events/${eventId}`)
+        if (evtRes.ok) setEvent(await evtRes.json())
+      } else {
+        const data = await res.json()
+        alert(data.error || '重新抽签失败')
+      }
+    } catch {
+      alert('网络错误')
+    } finally {
+      setKnockoutDrawing(false)
+    }
+  }
+
+  // Group swiss matches by round
   const rounds: Record<number, Match[]> = {}
   matches.forEach((m) => {
     if (!rounds[m.round]) rounds[m.round] = []
@@ -175,6 +274,7 @@ export default function DrawPage({
     .sort((a, b) => a - b)
 
   const hasMatches = matches.length > 0
+  const showKnockoutSection = event && KNOCKOUT_ELIGIBLE_STATUSES.includes(event.status)
 
   if (loading) {
     return (
@@ -199,8 +299,9 @@ export default function DrawPage({
         <span className="text-gray-800">抽签管理</span>
       </div>
 
+      {/* ─── Swiss Draw Section ─────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">抽签管理</h2>
+        <h2 className="text-2xl font-bold text-gray-900">瑞士轮抽签</h2>
         <div className="flex items-center gap-3">
           {hasMatches ? (
             <>
@@ -259,7 +360,7 @@ export default function DrawPage({
       </div>
 
       {!hasMatches ? (
-        <div className="bg-white rounded-lg shadow p-12 text-center">
+        <div className="bg-white rounded-lg shadow p-12 text-center mb-8">
           <div className="text-4xl mb-4">🎲</div>
           <h3 className="text-lg font-semibold text-gray-700 mb-2">
             尚未进行抽签
@@ -274,7 +375,7 @@ export default function DrawPage({
           )}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-6 mb-8">
           {roundNumbers.map((round) => (
             <div key={round} className="bg-white rounded-lg shadow">
               <div className="px-6 py-4 border-b border-gray-200">
@@ -330,6 +431,142 @@ export default function DrawPage({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ─── Knockout Draw Section ──────────────────────────────────────── */}
+      {showKnockoutSection && (
+        <div className="mt-8">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-gray-900">淘汰赛抽签</h2>
+            <div className="flex items-center gap-3">
+              {knockoutDraw && knockoutDraw.totalMatches > 0 ? (
+                <button
+                  onClick={handleKnockoutRedraw}
+                  disabled={knockoutDrawing || event?.status === 'knockout_in_progress' || event?.status === 'finished'}
+                  className="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors"
+                >
+                  {knockoutDrawing ? '抽签中...' : '重新抽签'}
+                </button>
+              ) : (
+                <button
+                  onClick={handleKnockoutDraw}
+                  disabled={knockoutDrawing}
+                  className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                >
+                  {knockoutDrawing ? '抽签中...' : '淘汰赛抽签'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {loadingKnockout ? (
+            <div className="bg-white rounded-lg shadow p-12 text-center text-gray-400">
+              加载中...
+            </div>
+          ) : !knockoutDraw || knockoutDraw.totalMatches === 0 ? (
+            <div className="bg-white rounded-lg shadow p-12 text-center">
+              <div className="text-4xl mb-4">🏆</div>
+              <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                尚未进行淘汰赛抽签
+              </h3>
+              <p className="text-sm text-gray-500 mb-4">
+                点击"淘汰赛抽签"随机生成淘汰赛对阵
+              </p>
+              {knockoutDraw && (
+                <p className="text-sm text-gray-400">
+                  直接晋级: {knockoutDraw.directQualifiers?.length ?? 0} 人 ·
+                  附加赛晋级: {knockoutDraw.playoffWinners?.length ?? 0} 人
+                    {knockoutDraw.players && !knockoutDraw.directQualifiers && (
+                      <> · 总选手: {knockoutDraw.players.length} 人</>
+                    )}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Qualifier summary */}
+              <div className="bg-white rounded-lg shadow p-4">
+                <div className="flex items-center gap-6 text-sm">
+                  <span className="text-gray-500">
+                    直接晋级:{' '}
+                    <span className="font-semibold text-gray-800">
+                      {knockoutDraw.directQualifiers?.length ?? 0} 人
+                    </span>
+                  </span>
+                  <span className="text-gray-500">
+                    附加赛晋级:{' '}
+                    <span className="font-semibold text-gray-800">
+                      {knockoutDraw.playoffWinners?.length ?? 0} 人
+                    </span>
+                  </span>
+                  <span className="text-gray-500">
+                    总参赛:{' '}
+                    <span className="font-semibold text-gray-800">
+                      {((knockoutDraw.directQualifiers?.length ?? 0) + (knockoutDraw.playoffWinners?.length ?? 0)) || (knockoutDraw.players?.length ?? 0)} 人
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Knockout round 1 pairings */}
+              {Object.entries(knockoutDraw.rounds)
+                .sort(([a], [b]) => Number(a) - Number(b))
+                .map(([roundNum, roundMatches]) => (
+                  <div key={roundNum} className="bg-white rounded-lg shadow">
+                    <div className="px-6 py-4 border-b border-gray-200">
+                      <h3 className="text-lg font-semibold text-gray-800">
+                        淘汰赛 第 {roundNum} 轮
+                      </h3>
+                    </div>
+                    <div className="divide-y divide-gray-100">
+                      {roundMatches.map((match: Match, idx: number) => {
+                        const pA = match.playerA
+                        const pB = match.playerB
+                        return (
+                          <div
+                            key={match.id}
+                            className="px-6 py-3 flex items-center gap-4"
+                          >
+                            <span className="text-xs text-gray-400 w-8">
+                              #{idx + 1}
+                            </span>
+                            <div className="flex-1 flex items-center justify-center gap-3">
+                              <div className="flex items-center gap-2 justify-end flex-1">
+                                <span className="font-medium text-gray-900">
+                                  {pA?.nickname || '未知'}
+                                </span>
+                                {pA?.swissRank && (
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">
+                                    #{pA.swissRank}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-gray-400 font-bold px-3">VS</span>
+                              <div className="flex items-center gap-2 flex-1">
+                                {pB?.swissRank && (
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">
+                                    #{pB.swissRank}
+                                  </span>
+                                )}
+                                <span className="font-medium text-gray-900">
+                                  {pB?.nickname || '未知'}
+                                </span>
+                              </div>
+                            </div>
+                            {match.status === 'completed' && (
+                              <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                                已完成
+                              </span>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
         </div>
       )}
     </div>

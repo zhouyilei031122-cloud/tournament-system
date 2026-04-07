@@ -60,6 +60,17 @@ export async function DELETE(
       return NextResponse.json({ error: '选手不存在' }, { status: 404 })
     }
 
+    // Delete related matches first (where player is A or B)
+    await prisma.match.deleteMany({
+      where: {
+        eventId,
+        OR: [
+          { playerAId: playerId },
+          { playerBId: playerId },
+        ],
+      },
+    })
+
     await prisma.player.delete({ where: { id: playerId } })
 
     return NextResponse.json({ success: true })

@@ -47,7 +47,7 @@ export async function PUT(
       return NextResponse.json({ error: '赛事不存在' }, { status: 404 })
     }
 
-    const { name, type, coverImage, description, playerCount, swissRounds, status, currentPhase } = body
+    const { name, type, coverImage, description, playerCount, swissRounds, status, currentPhase, category, parentEventId, secondParentEventId } = body
 
     const event = await prisma.event.update({
       where: { id: eventId },
@@ -60,6 +60,9 @@ export async function PUT(
         ...(swissRounds !== undefined && { swissRounds }),
         ...(status !== undefined && { status }),
         ...(currentPhase !== undefined && { currentPhase }),
+        ...(category !== undefined && { category }),
+        ...(parentEventId !== undefined && { parentEventId }),
+        ...(secondParentEventId !== undefined && { secondParentEventId }),
       },
       include: {
         config: true,

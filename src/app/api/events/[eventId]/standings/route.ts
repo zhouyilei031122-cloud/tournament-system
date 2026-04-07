@@ -48,7 +48,6 @@ export async function GET(
       select: {
         id: true,
         nickname: true,
-        gameId: true,
         tier: true,
         avatar: true,
       },

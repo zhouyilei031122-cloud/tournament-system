@@ -23,15 +23,17 @@ model Event {
   playerCount  Int
   swissRounds  Int       @default(8)
   status       String    @default("not_started")
-  currentPhase String?
-  createdAt    DateTime  @default(now())
+  currentPhase  String?
+  category      String    @default("swiss")   // "swiss" | "playoff" | "knockout"
+  parentEventId String?                       // links playoff→swiss, knockout→swiss
+  secondParentEventId String?                 // knockout links to both swiss + playoff
+  createdAt     DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
   config        EventConfig?
   players       Player[]
   matches       Match[]
   announcements Announcement[]
-  submissions   MatchSubmission[]
 }
 
 // ─── EventConfig (1:1 with Event) ───────────────────────────────────────────
@@ -58,7 +60,7 @@ model Player {
   id          String   @id @default(uuid())
   eventId     String
   nickname    String
-  gameId      String
+  gameId      String?
   avatar      String?
   tier        Int // 1 | 2 | 3 | 4
   totalPoints Int      @default(0)
@@ -109,27 +111,18 @@ model Match {
   @@index([playerBId])
 }
 
-// ─── MatchSubmission (Bot/Player self-reported scores, pending admin review) ─
+// ─── User (Player/Spectator login account) ──────────────────────────────────
 
-model MatchSubmission {
-  id          String   @id @default(uuid())
-  eventId     String
-  rawText     String                          // original text from bot/player
-  playerAName String?                         // parsed player A name
-  playerBName String?                         // parsed player B name
-  scoreA      Int?                            // parsed score A
-  scoreB      Int?                            // parsed score B
-  matchId     String?                         // auto-matched Match record id
-  status      String   @default("pending")    // "pending" | "approved" | "rejected"
-  source      String   @default("webhook")    // "webhook" | "web" | "qq" | "wechat" | "discord"
-  submittedBy String?                         // who submitted (nickname / bot user id)
-  reviewNote  String?                         // admin note when approving/rejecting
-  createdAt   DateTime @default(now())
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String                          // bcrypt hashed
+  nickname  String
+  role      String   @default("viewer")     // "viewer" | "player"
+  playerId  String?                         // optional link to a Player record
+  createdAt DateTime @default(now())
 
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-
-  @@index([eventId])
-  @@index([status])
+  @@index([username])
 }
 
 // ─── Announcement ───────────────────────────────────────────────────────────

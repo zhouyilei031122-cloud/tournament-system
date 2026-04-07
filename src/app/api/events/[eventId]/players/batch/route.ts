@@ -28,7 +28,7 @@ export async function POST(
 
     // Validate each player
     const errors: string[] = []
-    const validPlayers: { nickname: string; gameId: string; tier: number; notes?: string }[] = []
+    const validPlayers: { nickname: string; gameId?: string; tier: number; notes?: string }[] = []
 
     for (let i = 0; i < players.length; i++) {
       const p = players[i]
@@ -36,10 +36,6 @@ export async function POST(
 
       if (!p.nickname || String(p.nickname).trim() === '') {
         errors.push(`第 ${row} 行：缺少昵称`)
-        continue
-      }
-      if (!p.gameId || String(p.gameId).trim() === '') {
-        errors.push(`第 ${row} 行：缺少游戏ID`)
         continue
       }
 
@@ -51,7 +47,7 @@ export async function POST(
 
       validPlayers.push({
         nickname: String(p.nickname).trim(),
-        gameId: String(p.gameId).trim(),
+        gameId: p.gameId ? String(p.gameId).trim() : undefined,
         tier,
         notes: p.notes ? String(p.notes).trim() : undefined,
       })
@@ -71,7 +67,7 @@ export async function POST(
           data: {
             eventId,
             nickname: p.nickname,
-            gameId: p.gameId,
+            gameId: p.gameId || null,
             tier: p.tier,
             notes: p.notes || null,
           },

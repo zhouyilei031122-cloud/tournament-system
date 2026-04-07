@@ -22,8 +22,8 @@ export async function GET(
     const matches = await prisma.match.findMany({
       where,
       include: {
-        playerA: { select: { id: true, nickname: true, tier: true, gameId: true, avatar: true } },
-        playerB: { select: { id: true, nickname: true, tier: true, gameId: true, avatar: true } },
+        playerA: { select: { id: true, nickname: true, tier: true, avatar: true } },
+        playerB: { select: { id: true, nickname: true, tier: true, avatar: true } },
         winner: { select: { id: true, nickname: true } },
       },
       orderBy: [{ round: 'asc' }, { matchOrder: 'asc' }],

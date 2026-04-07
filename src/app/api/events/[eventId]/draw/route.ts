@@ -13,8 +13,8 @@ export async function GET(
     const matches = await prisma.match.findMany({
       where: { eventId, phase: 'swiss' },
       include: {
-        playerA: { select: { id: true, nickname: true, tier: true, gameId: true } },
-        playerB: { select: { id: true, nickname: true, tier: true, gameId: true } },
+        playerA: { select: { id: true, nickname: true, tier: true } },
+        playerB: { select: { id: true, nickname: true, tier: true } },
         winner: { select: { id: true, nickname: true } },
       },
       orderBy: [{ round: 'asc' }, { matchOrder: 'asc' }],
@@ -108,8 +108,8 @@ export async function POST(
     const createdMatches = await prisma.match.findMany({
       where: { eventId, phase: 'swiss' },
       include: {
-        playerA: { select: { id: true, nickname: true, tier: true, gameId: true } },
-        playerB: { select: { id: true, nickname: true, tier: true, gameId: true } },
+        playerA: { select: { id: true, nickname: true, tier: true } },
+        playerB: { select: { id: true, nickname: true, tier: true } },
       },
       orderBy: [{ round: 'asc' }, { matchOrder: 'asc' }],
     })
