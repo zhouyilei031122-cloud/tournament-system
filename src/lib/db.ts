@@ -6,13 +6,12 @@ export async function getDb(): Promise<PrismaClient> {
   // Vercel deployment: use Turso (libSQL, SQLite-compatible)
   if (process.env.TURSO_DATABASE_URL) {
     if (!cachedClient) {
-      const { createClient } = await import('@libsql/client')
-      const { PrismaLibSQL } = await import('@prisma/adapter-libsql')
-      const client = createClient({
+      const { PrismaLibSql } = await import('@prisma/adapter-libsql')
+      const adapter = new PrismaLibSql({
         url: process.env.TURSO_DATABASE_URL,
         authToken: process.env.TURSO_AUTH_TOKEN,
       })
-      cachedClient = new PrismaClient({ adapter: new PrismaLibSQL(client) })
+      cachedClient = new PrismaClient({ adapter })
     }
     return cachedClient
   }
