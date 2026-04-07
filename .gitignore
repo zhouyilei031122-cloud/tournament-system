@@ -37,3 +37,4 @@ src/generated/
 cookies.txt
 dev.log
 .vercel
+.open-next/

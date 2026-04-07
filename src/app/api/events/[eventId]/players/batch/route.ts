@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 
 export async function POST(
@@ -7,6 +7,7 @@ export async function POST(
   { params }: { params: Promise<{ eventId: string }> }
 ) {
   try {
+    const prisma = await getDb()
     const authed = await isAuthenticated()
     if (!authed) {
       return NextResponse.json({ error: '未授权' }, { status: 401 })

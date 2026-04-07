@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { calculatePlayerStats, rankPlayers } from '@/lib/scoring'
 
 export async function GET(
@@ -7,6 +7,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string }> }
 ) {
   try {
+    const prisma = await getDb()
     const { eventId } = await params
 
     // Get event config for scoring rules

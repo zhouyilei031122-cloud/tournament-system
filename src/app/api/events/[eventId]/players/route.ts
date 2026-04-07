@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 
 export async function GET(
@@ -7,6 +7,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string }> }
 ) {
   try {
+    const prisma = await getDb()
     const { eventId } = await params
     const { searchParams } = new URL(request.url)
     const tier = searchParams.get('tier')
@@ -32,6 +33,7 @@ export async function POST(
   { params }: { params: Promise<{ eventId: string }> }
 ) {
   try {
+    const prisma = await getDb()
     const authed = await isAuthenticated()
     if (!authed) {
       return NextResponse.json({ error: '未授权' }, { status: 401 })

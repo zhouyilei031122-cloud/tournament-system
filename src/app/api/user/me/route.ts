@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { getCurrentUser } from '@/lib/user-auth'
 
 export async function GET() {
   try {
+    const prisma = await getDb()
     const currentUser = await getCurrentUser()
 
     if (!currentUser) {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 import { calculatePlayerStats, rankPlayers } from '@/lib/scoring'
 
@@ -8,6 +8,7 @@ export async function POST(
   { params }: { params: Promise<{ eventId: string }> }
 ) {
   try {
+    const prisma = await getDb()
     const authed = await isAuthenticated()
     if (!authed) {
       return NextResponse.json({ error: '未授权' }, { status: 401 })
@@ -57,7 +58,7 @@ export async function POST(
           )
         }
 
-        const standings = await getStandings(eventId, event.config)
+        const standings = await getStandings(prisma, eventId, event.config)
 
         // Update all player swissRank
         for (let i = 0; i < standings.length; i++) {
@@ -339,6 +340,7 @@ export async function POST(
 
 // Helper to get current swiss standings
 async function getStandings(
+  prisma: Awaited<ReturnType<typeof getDb>>,
   eventId: string,
   config: { winPoints: number; drawPoints: number; lossPoints: number; tiebreakerOrder: string } | null
 ) {

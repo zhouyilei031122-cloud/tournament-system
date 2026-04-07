@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { hashPassword, generateUserToken } from '@/lib/user-auth'
 
 export async function POST(request: NextRequest) {
   try {
+    const prisma = await getDb()
     const { username, password, nickname } = await request.json()
 
     if (!username || !password || !nickname) {
