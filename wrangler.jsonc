@@ -1,8 +1,12 @@
 {
   "name": "tournament-system",
+  "main": ".open-next/worker.js",
   "compatibility_flags": ["nodejs_compat"],
   "compatibility_date": "2024-09-23",
-  "pages_build_output_dir": ".open-next/assets",
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -10,7 +14,6 @@
       "database_id": "57fc05b1-0aa3-4073-8e03-1de3c38a6b97"
     }
   ],
-  // Environment variables
   "vars": {
     "JWT_SECRET": "tournament-secret-key-2026",
     "ADMIN_PASSWORD": "admin123"
